@@ -1,0 +1,6 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {create,budgets}=require('./economy');
+function storage(){let data={};return {getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=v}}
+test('new wallet, paid continue and insufficient balance',()=>{const s=storage(),e=create(s);assert.equal(e.coins,900);assert.equal(e.buyMoves(),true);assert.equal(e.coins,0);assert.equal(e.buyMoves(),false);assert.equal(create(s).coins,0)});
+test('all first clears, hard levels, milestones, saved progress and replay protection',()=>{const s=storage();let e=create(s);for(let i=0;i<20;i++){const reward=i===9||i===19?350:15;assert.equal(e.clear(i),reward);e=create(s);assert.equal(e.level,(i+1)%20);assert.equal(e.clear(i),0)}assert.equal(e.coins,1870)});
+test('failed durable writes neither spend nor collect',()=>{const e=create({getItem:()=>null,setItem:()=>{throw Error('full')}});assert.throws(()=>e.buyMoves());assert.equal(e.coins,900);assert.throws(()=>e.clear(0));assert.equal(e.coins,900)});
+test('budgets match Unity and reject invalid level rewards',()=>{assert.deepEqual(budgets,[4,6,6,7,6,7,8,7,9,6,10,9,10,10,9,8,9,9,10,8]);assert.throws(()=>create(storage()).clear(20))});
